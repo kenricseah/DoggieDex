@@ -2,5 +2,5 @@
 // Both are safe to be public. Never put a key that starts with sb_secret_ here.
 const DEX = {
   url: 'https://ixhknnqzjqmtkenmsckb.supabase.co'
-  key: 'sb_publishable_10VmsAbOPt8bLgpGYl8DXA_M60RCtle'
+  key: 'sb_publishable_10VmsAbOPt8bLgpGYl8DXA_M60RCtle',
 };
