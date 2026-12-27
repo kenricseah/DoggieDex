@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DoggieDex</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a0c0a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="DoggieDex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--ball:#dcf044;--turf:light-dark(#12442f,#0c3323);--bg:light-dark(#ffffff,#0a0c0a);--ink:light-dark(#12281d,#eef6e6);--soft:light-dark(#4c6156,#b3bfae);--line:light-dark(#cfdcd2,#3a4236);--field:light-dark(#f1f6ea,#1c211b);--red:light-dark(#d8371b,#ff8468);--night:#12281d;--disp:"Baloo 2","Trebuchet MS",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:var(--disp);line-height:1.05;margin:0;font-weight:800;overflow-wrap:anywhere}
+p{margin:0}svg,img{display:block;max-width:100%}
+.in{max-width:1180px;margin:auto;padding-inline:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{white-space:nowrap;min-height:48px;padding:8px 18px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:700}
+.btn.go{background:var(--ball);border-color:var(--ball);color:var(--night)}
+.btn.bad{color:var(--red)}
+[hidden]{display:none!important}
+::placeholder{color:var(--soft);opacity:1}#lock ::placeholder{color:#b3bfae}
+option{background:var(--bg);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#0a0c0a;color:#f3f7e6;overflow:hidden}
+header .in{padding-top:calc(22px + env(safe-area-inset-top,0px));display:flex;gap:10px 16px;align-items:start;justify-content:space-between}header .in>div{flex:1 1 0}
+h1{color:var(--ball);white-space:nowrap;font-size:clamp(28px,8.9vw,84px);letter-spacing:-.02em}
+header p{font-size:17px;font-weight:600}
+.set{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid #59634f;background:#1c211b;color:#f3f7e6;font-weight:700;font-size:17px}
+#pack{display:flex;justify-content:center;margin-top:14px;height:clamp(118px,25vw,210px);position:relative}
+#pack svg{flex:none;width:clamp(128px,27vw,230px);height:auto;margin-inline:clamp(-22px,-2vw,-8px)}
+#pack svg:nth-child(even){margin-top:clamp(12px,3vw,26px)}
+.turf{height:26px;background:var(--ball);position:relative}
+.turf::before{content:"";position:absolute;inset:-9px 0 auto;height:10px;background:conic-gradient(from 150deg at 50% 0,var(--ball) 60deg,#0000 0) 0 0/13px 10px}
+</style>
+<header>
+  <div class="in">
+    <div><h1>DoggieDex</h1><p>Which dog was that? Look here.</p></div>
+    <button class="set" id="who" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>Settings</button>
+  </div>
+  <div id="pack" aria-hidden="true"></div>
+  <div class="turf"></div>
+</header>
+
+<style>
+.tools{display:grid;gap:12px;padding-block:20px 14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.tools input,.tools select,form input:not([type=range]):not([type=color]):not([type=checkbox]):not([type=file]),form select,form textarea,.pick select{width:100%;min-height:48px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--field)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:3px;scrollbar-width:none}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.chip{flex:none;min-height:44px;padding:6px 15px;border-radius:99px;border:2px solid var(--line);background:none;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--c,var(--ink));border-color:var(--c,var(--ink));color:var(--k,var(--bg))}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));gap:12px}
+.card{position:relative;border:0;border-radius:22px;padding:12px 14px 0;text-align:start;background:var(--c);color:var(--night);display:flex;flex-direction:column;overflow:hidden}
+.card b{font:800 23px/1.05 var(--disp);overflow-wrap:anywhere}
+.card span{font-size:14px;font-weight:600;line-height:1.25}
+.card i{font-style:normal;float:inline-end;background:var(--night);color:#fff;border-radius:99px;padding:0 9px;font-size:13px}
+.card i.my{background:#fff;color:var(--night)}.row:has(#q){grid-template-columns:minmax(0,1fr)}.two2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.check{display:flex!important;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border-radius:14px;background:var(--field);border:2px solid var(--line)}.check input{width:24px;height:24px;margin:0!important;accent-color:var(--ball);flex:none}
+.card .pic{margin:8px -14px 0;aspect-ratio:1/.92;overflow:hidden;margin-top:auto;padding-top:8px}
+.card .pic svg{width:88%;margin:auto}.card .pic img{width:100%;height:100%;object-fit:cover}
+.card.slot{background:var(--field);color:var(--soft)}
+.note{grid-column:1/-1;padding:4px 0 10px;max-width:60ch}
+.note h2{font-size:30px;margin-bottom:6px}
+#feed{margin-top:26px;display:grid;gap:4px}#feed h2{font-size:24px;margin-bottom:4px}
+#feed button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:start;border:0;background:none;padding:6px 0;line-height:1.3}
+#feed .pc{width:52px;height:52px;border-radius:14px;overflow:hidden;background:var(--c)}#feed .pc img{width:100%;height:100%;object-fit:cover}
+#lock{color-scheme:dark;position:fixed;inset:0;z-index:20;background:#0a0c0a;color:#f3f7e6;display:grid;align-content:safe center;justify-items:center;padding:24px;overflow:auto}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.sw button{border:2px solid #59634f;border-radius:14px;background:#1c211b;color:#f3f7e6;min-height:46px;padding:6px 14px 6px 8px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}.sw button::before{content:"";width:26px;height:26px;border-radius:50%;background:var(--s)}.sw .md{padding-inline:16px}.sw .md::before{content:none}.sw button[aria-pressed=true]{border-color:var(--ball);box-shadow:inset 0 0 0 1px var(--ball)}#lLook{display:grid;gap:16px;border-top:1px solid #3a4236;margin-top:8px;padding-top:18px}#lLook b{display:block}
+#lock form{width:min(380px,100%);padding:0;gap:14px}#lock svg{width:170px;margin-bottom:6px}#lock h1{font-size:52px}#lock input,#lock select{background:#1c211b!important;border-color:#59634f!important;color:#f3f7e6!important}#lock option{background:#1c211b;color:#f3f7e6}#lock :focus-visible{outline-color:var(--ball)}#lock .btn{background:var(--ball);border-color:var(--ball);color:#12281d}#lock .btn.alt{background:none;border-color:#59634f;color:#f3f7e6}.lg{display:grid;gap:14px}#lErr:empty{display:none}#lErr{font-weight:700;color:#ff9a80}
+#warn{background:var(--field);border-radius:14px;padding:12px 16px;margin-top:16px}
+.dock{position:fixed;inset:auto 0 0;z-index:5;padding:10px 16px max(12px,env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:10px;pointer-events:none}
+.dock .btn{pointer-events:auto;min-height:56px;font-size:17px;box-shadow:0 6px 20px #0005;border:0}
+.dock .scan{background:var(--night);color:#fff;display:flex;align-items:center;gap:10px;flex:0 1 250px;justify-content:center;padding-inline:12px}
+:root[data-theme=dark] .dock .scan{background:#fff;color:var(--night)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dock .scan{background:#fff;color:var(--night)}}
+</style>
+<main class="in">
+  <p id="warn" hidden></p>
+  <section id="feed" aria-label="Latest from the walks" hidden></section>
+  <section class="tools" aria-label="Find a dog">
+    <div class="row"><input id="q" type="search" placeholder="Name, owner, block or place" aria-label="Search dogs by name, owner, block, breed or place">
+    </div><div class="row two2"><select id="blk" aria-label="Block"><option value="">Any block</option></select>
+    <select id="sort" aria-label="Sort"><option value="no">By number</option><option value="name">By name</option><option value="seen">By last seen</option></select></div>
+    <div class="chips" id="filt"></div>
+  </section>
+  <section id="grid" aria-label="Dogs"></section>
+</main>
+<section id="lock" hidden><div id="lArt"></div><form id="lF"><h1 id="lT">DoggieDex</h1><p id="lP"></p>
+  <label for="lWho" id="l2"><span>Who are you?</span><select id="lWho"><option value="">Choose your name</option></select></label>
+  <label for="lCode"><span id="lCL">Your PIN</span><input id="lCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 digits"></label>
+  <p id="lErr" role="alert"></p><button class="btn" id="lGo">Open my dex</button><div id="lLook" hidden><div><b>Colour</b><div class="sw" id="lCol"></div></div><div><b>Background</b><div class="sw" id="lMode"></div></div></div><button type="button" class="btn alt" id="lBack" hidden>Back</button><button type="button" class="btn alt" id="lOut" hidden>Sign out or switch person</button></form></section>
+<nav class="dock">
+  <button class="btn scan" id="bScan"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.4"/></svg>Who's that dog?</button>
+  <button class="btn go" id="bLog">Log a dog</button>
+</nav>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(640px,100%);max-width:none;max-height:none;margin:auto;border-radius:26px;overflow:hidden auto;max-height:94dvh}
+dialog::backdrop{background:#06140dcc}
+@media(max-width:660px){dialog{width:100%;height:100dvh;max-height:none;border-radius:0}}
+.x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));inset-inline-end:12px;z-index:3;min-height:44px;padding:6px 16px;border-radius:99px;border:0;background:#12281d;color:#fff;font-weight:700}
+.top{background:var(--c);color:var(--night);padding:calc(20px + env(safe-area-inset-top,0px)) 20px 0;position:relative}
+.top h2{font-size:46px;padding-inline-end:80px}.top .no{font-weight:700}
+.top .art{width:min(290px,72%);margin:4px auto 0}.top img.art{width:100%;max-height:360px;object-fit:cover;border-radius:18px 18px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tags i{font-style:normal;font-weight:700;font-size:14px;padding:3px 12px;border-radius:99px;background:var(--night);color:#fff}
+.bod{padding:20px;display:grid;gap:22px}.bod h3{font-size:21px;margin-bottom:8px}
+.share{background:var(--field);padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}.share p{flex:1 1 200px}
+.stat{display:grid;grid-template-columns:84px minmax(0,1fr) 26px;gap:10px;align-items:center;font-weight:600;margin-block:7px}
+.stat s{height:14px;border-radius:9px;background:var(--field);overflow:hidden;display:block}.stat s::before{content:"";display:block;height:100%;width:calc(var(--v)*10%);background:var(--c);border-radius:9px}
+.stat b{text-align:end;font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.sm{color:var(--soft);font-size:15px}
+.fact{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;margin-block:4px}.fact span{color:var(--soft)}
+.metrow{display:grid;gap:10px;margin-top:12px}.metrow input{width:100%;min-height:48px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--field)}
+.care li{margin-block:3px}.care{margin:0;padding-inline-start:20px;font-weight:600}
+</style>
+<dialog id="dDog" aria-label="Dog entry"></dialog>
+
+<style>
+form{padding:20px;display:grid;gap:18px}form h2{font-size:34px;padding-inline-end:90px}
+form label,legend{font-weight:700;display:block}form label>*:not(span){margin-top:5px}
+fieldset{border:0;padding:0;margin:0}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.look{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:16px;align-items:center;background:var(--field);border-radius:22px;padding:14px}
+@media(max-width:480px){.look{grid-template-columns:1fr}.look #pv{width:170px;margin:auto}}
+input[type=color]{width:100%;height:46px;padding:3px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.sl{display:grid;grid-template-columns:84px minmax(0,1fr) 26px;gap:10px;align-items:center;min-height:44px}
+.sl input{accent-color:var(--turf);width:100%;height:32px;margin:0!important}:root[data-theme=dark] .sl input{accent-color:var(--ball)}
+.snap{display:grid;gap:14px;background:var(--field);border-radius:22px;padding:14px}.snap>div:last-child{display:grid;gap:12px;justify-items:start}
+.snap.has{grid-template-columns:minmax(0,150px) minmax(0,1fr)}@media(max-width:480px){.snap.has{grid-template-columns:1fr}}
+#phV:empty,#bg:empty{display:none}#phV img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}#bg{width:100%}#bg p+*{margin-top:8px}#bg .chip{background:var(--bg)}#bg .chip[aria-pressed=true]{background:var(--ink)}
+details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}summary::before{content:"+";font:800 24px/1 var(--disp);width:26px}details[open]>summary::before{content:"\2212"}details[open]{display:grid;gap:18px}details fieldset{margin-top:14px}
+.filebtn{display:inline-flex!important;align-items:center;position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;margin:0!important;cursor:pointer}
+.filebtn:focus-within{outline:3px solid var(--red)}
+</style>
+<dialog id="dForm" aria-label="Log a dog"><button class="x" data-close>Close</button>
+<form id="f" novalidate>
+  <h2 id="fT">Log a dog</h2>
+  <p id="fLearn" class="sm"></p>
+  <section class="snap" id="snap"><div id="phV"></div><div>
+    <label class="btn go filebtn"><span id="phT">Add a photo</span><input type="file" id="fPhoto" accept="image/*"></label>
+    <div id="bg" aria-live="polite"></div>
+    <div class="acts" id="phA" hidden><button type="button" class="btn" id="phC">Use as portrait</button><button type="button" class="btn" id="phX">Remove photo</button></div></div>
+  </section>
+  <div class="two">
+    <label for="fName"><span>Name</span><input id="fName" maxlength="40" autocomplete="off" placeholder="Or a nickname"></label>
+    <label for="fBreed"><span>Breed</span><input id="fBreed" maxlength="60" list="breeds" autocomplete="off" placeholder="Best guess"></label>
+  </div><datalist id="breeds"></datalist>
+  <label for="fMy" class="check"><input type="checkbox" id="fMy"><span>This is my dog</span></label>
+  <div class="two"><label for="fOwn"><span>Owner</span><input id="fOwn" maxlength="40" autocomplete="off" placeholder="First name or nickname"></label>
+  <label for="fBlk"><span>Block</span><input id="fBlk" maxlength="8" autocomplete="off" placeholder="Such as 123A"></label></div>
+  <label for="fSpot"><span>Where you met</span><input id="fSpot" maxlength="80" placeholder="Park, void deck, which path"></label>
+  <label for="fWith"><span>Usually with</span><input id="fWith" maxlength="80" autocomplete="off" placeholder="Who walks it, such as uncle in a blue cap"></label>
+  <label for="fNotes"><span>Anything else</span><textarea id="fNotes" rows="3" maxlength="800" placeholder="Habits, tricks, best way to say hello"></textarea></label>
+  <details id="more"><summary>Cartoon, type, stats and good to know</summary>
+  <fieldset><legend>Portrait</legend>
+    <div class="look"><div id="pv"></div><div class="two">
+      <label for="aMain"><span>Coat</span><input type="color" id="aMain"></label>
+      <label for="aSec"><span>Markings</span><input type="color" id="aSec"></label>
+      <label for="aEars"><span>Ears</span><select id="aEars"><option value="up">Pointy</option><option value="flop">Floppy</option><option value="fold">Folded</option><option value="bat">Bat</option></select></label>
+      <label for="aMark"><span>Pattern</span><select id="aMark"><option value="plain">Plain</option><option value="mask">Mask</option><option value="blaze">Blaze</option><option value="patch">Eye patch</option><option value="spots">Spots</option></select></label>
+      <label for="aFur"><span>Fur</span><select id="aFur"><option value="sleek">Sleek</option><option value="fluff">Fluffy</option><option value="curl">Curly</option></select></label>
+      <label for="aEye"><span>Eyes</span><select id="aEye"><option value="#5b341a">Brown</option><option value="#5fb4e8">Blue</option><option value="#c98a22">Amber</option></select></label>
+    </div></div>
+  </fieldset>
+  <fieldset><legend>Type, up to two</legend><div class="chips wrap" id="fTypes" style="margin-top:8px"></div></fieldset>
+  <fieldset><legend>Stats</legend><div id="fStats"></div></fieldset>
+  <fieldset><legend>Good to know</legend><div class="chips wrap" id="fCare" style="margin-top:8px"></div></fieldset>
+  </details>
+  <button class="btn go" id="fSave">Save to the dex</button>
+</form></dialog>
+
+<style>
+#dScan{background:#0b1f17;color:#fff;width:min(560px,100%)}
+#dScan[open]{display:flex;flex-direction:column}
+.view{position:relative;background:#06140d;flex:1 1 380px;min-height:300px;display:grid;place-items:center;overflow:hidden}
+.view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.view .ring{position:absolute;width:min(76%,46dvh);aspect-ratio:1;border:5px solid #fff;border-radius:34px;opacity:.9;transition:border-color .2s}
+.view.hit .ring{border-color:var(--ball)}.view.dog .ring{border-color:#ffb02e}
+.start{position:relative;z-index:2;padding:60px 24px 24px;text-align:center;display:grid;gap:14px;justify-items:center;max-width:420px}
+.start h2{font-size:36px}.start .btn{color:#fff;background:#12442f;border-color:#12442f}.start .btn.go{background:var(--ball);color:#12281d;border-color:var(--ball)}
+#res{padding:16px 18px max(18px,env(safe-area-inset-bottom,0px));background:var(--c,#12442f);color:var(--k,#fff);min-height:178px;display:grid;gap:12px;align-content:start}
+#res .who{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center}#res .who .pc{width:84px;height:84px;border-radius:18px;overflow:hidden;background:#fff6}#res .pc img{width:100%;height:100%;object-fit:cover}
+#res h2{font-size:32px}#res .btn{background:#12281d;border-color:#12281d;color:#fff}#res .btn.alt{background:#fff;border-color:#fff;color:#12281d}
+#res .pick select,#res option{background:#fff;color:#12281d;border-color:#fff}
+#toast{position:fixed;inset:auto 16px 92px;margin:auto;width:fit-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:14px;background:#12281d;color:#fff;font-weight:600;border:2px solid var(--ball)}
+</style>
+<dialog id="dScan" aria-label="Scan a dog"><button class="x" data-close>Close</button>
+  <div class="view" id="view"><video id="vid" playsinline muted hidden></video>
+    <div class="ring" id="ring" hidden></div>
+    <div class="start" id="start"><h2 id="sT">Who's that dog?</h2><p id="sP">Point the camera at a dog. DoggieDex names it live if it's been logged. Nothing is photographed or sent anywhere.</p>
+      <button class="btn go" id="sGo">Start the camera</button>
+      <label class="btn filebtn"><span>Check a clip or photo</span><input type="file" id="sFile" accept="video/*,image/*"></label></div>
+  </div>
+  <div id="res" aria-live="polite"></div>
+</dialog>
+<div id="toast" popover="manual" role="status"></div>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="store.js"></script>
+<script src="dogsight.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPES = {Zoomer:'#ffb02e',Cuddler:'#ffa9c6',Foodie:'#ff9a76',Snoozer:'#a9b8ff',Sniffer:'#d3ab80',Barker:'#ffd84d',Splasher:'#6fd0e8',Goofball:'#b5e05a',Guardian:'#94bcd4',Diva:'#d9a2f0',Boss:'#ff8a8a',Shy:'#c5d0c8'};
+const STATS = {energy:'Energy',cuddle:'Cuddles',bark:'Bark',food:'Appetite',mischief:'Mischief'};
+const CARE = ['Ask before petting','Good with kids','Good with dogs','Nervous of strangers','Needs space from dogs','No treats please'];
+const BREEDS = 'Chihuahua|Japanese spaniel|Maltese dog|Pekinese|Shih tzu|Cavalier King Charles spaniel|Papillon|Toy terrier|Rhodesian ridgeback|Afghan hound|Basset|Beagle|Bloodhound|Bluetick|Black-and-tan coonhound|Walker hound|English foxhound|Redbone|Borzoi|Irish wolfhound|Italian greyhound|Whippet|Ibizan hound|Norwegian elkhound|Otterhound|Saluki|Scottish deerhound|Weimaraner|Staffordshire bullterrier|American Staffordshire terrier|Bedlington terrier|Border terrier|Kerry blue terrier|Irish terrier|Norfolk terrier|Norwich terrier|Yorkshire terrier|Wire fox terrier|Lakeland terrier|Sealyham terrier|Airedale|Cairn terrier|Australian terrier|Dandie Dinmont|Boston bull|Miniature schnauzer|Giant schnauzer|Standard schnauzer|Scotch terrier|Tibetan terrier|Silky terrier|Wheaten terrier|West Highland white terrier|Lhasa|Flat-coated retriever|Curly-coated retriever|Golden retriever|Labrador retriever|Chesapeake Bay retriever|German shorthaired pointer|Vizsla|English setter|Irish setter|Gordon setter|Brittany spaniel|Clumber|English springer|Welsh springer spaniel|Cocker spaniel|Sussex spaniel|Irish water spaniel|Kuvasz|Schipperke|Groenendael|Belgian Malinois|Briard|Australian kelpie|Komondor|Old English sheepdog|Shetland sheepdog|Collie|Border collie|Bouvier des Flandres|Rottweiler|German shepherd|Doberman|Miniature pinscher|Greater Swiss Mountain dog|Bernese mountain dog|Appenzeller|EntleBucher|Boxer|Bull mastiff|Tibetan mastiff|French bulldog|Great Dane|Saint Bernard|Husky|Malamute|Siberian husky|Dalmatian|Affenpinscher|Basenji|Pug|Leonberg|Newfoundland|Great Pyrenees|Samoyed|Pomeranian|Chow chow|Keeshond|Brussels griffon|Pembroke corgi|Cardigan corgi|Toy poodle|Miniature poodle|Standard poodle|Xoloitzcuintli|Husky or wolfdog|White husky or spitz|Singapore Special or mixed|Singapore Special or mixed|Singapore Special or mixed|Singapore Special or mixed|Mixed breed'.split('|');
+const DEF = {main:'#c98f56',sec:'#fff4e2',ears:'flop',mark:'plain',fur:'sleek',eye:'#5b341a'};
+// First match wins: gives a new entry a sensible portrait from its breed.
+const LOOKS = [
+ [/white husky|samoyed|spitz|great pyr|kuvasz|maltese|west high/i,{main:'#fbf7ee',sec:'#eadfce',ears:'up',fur:'fluff'}],
+ [/husky|malamute|wolf/i,{main:'#76777b',sec:'#ffffff',ears:'up',mark:'mask',fur:'fluff'}],
+ [/corgi|shiba|akita|basenji/i,{main:'#e0954a',sec:'#fff6e8',ears:'up',mark:'mask'}],
+ [/singapore|mixed/i,{main:'#c08a52',sec:'#f4e2c6',ears:'fold',mark:'mask'}],
+ [/german shep|malinois|kelpie/i,{main:'#b17a42',sec:'#33261e',ears:'up',mark:'patch'}],
+ [/poodle|doodle|bedlington|bichon|curly/i,{main:'#d9a878',sec:'#fff0dc',ears:'flop',fur:'curl'}],
+ [/golden|chow|pomeranian|tibetan|leonberg/i,{main:'#e3ab5c',sec:'#f8dcae',ears:'flop',fur:'fluff'}],
+ [/border collie|bernese|swiss|entlebucher|appenzeller/i,{main:'#2f2c2e',sec:'#ffffff',ears:'fold',mark:'blaze',fur:'fluff'}],
+ [/dalmatian/i,{main:'#ffffff',sec:'#2b2b2d',mark:'spots'}],
+ [/labrador|vizsla|ridgeback|redbone|setter/i,{main:'#d59a56',sec:'#f3d9ab'}],
+ [/french bull|boston|chihuahua|papillon/i,{main:'#8a7a70',sec:'#fff4e8',ears:'bat',mark:'blaze'}],
+ [/pug|boxer|mastiff|bulldog|staff/i,{main:'#dcb27c',sec:'#3a2c26',ears:'fold',mark:'patch'}],
+ [/beagle|hound|basset|spaniel/i,{main:'#b56d35',sec:'#fff7ea',mark:'blaze'}],
+ [/schnauzer|yorkshire|shih|lhasa|terrier/i,{main:'#8d8078',sec:'#eee4d8',ears:'fold',mark:'mask',fur:'fluff'}],
+ [/dobermann|doberman|rottweiler|pinscher|dachshund/i,{main:'#2d2422',sec:'#b9723a',ears:'fold',mark:'mask'}]];
+const lookFor = b => ({...DEF, ...(LOOKS.find(l => l[0].test(b || ''))?.[1])});
+
+let uidN = 0;
+function dogArt(a, o = {}) {
+  a = {...DEF, ...a}; const hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#c98f56';
+  const sil = o.sil, M = sil || hex(a.main), S = sil || hex(a.sec), E = sil || hex(a.eye), id = 'd' + (++uidN), dk = sil || '#1d1513';
+  const sh = sil ? '' : `<path d="M100 20h100v180h-100c34-24 46-60 42-100-3-34-18-60-42-80z" fill="#1d1513" opacity=".1"/>`;
+  const head = 'M100 30c40 0 62 26 62 64 0 20 2 34-8 50-11 19-31 28-54 28s-43-9-54-28c-10-16-8-30-8-50 0-38 22-64 62-64z';
+  const inn = sil || '#e9a18f';
+  const ears = {
+    up:`<path d="M42 82C34 52 36 24 44 10c18 8 36 24 44 40z" fill="${M}"/><path d="M158 82c8-30 6-58-2-72-18 8-36 24-44 40z" fill="${M}"/><path d="M50 62c-3-16-2-28 1-36 9 6 17 14 22 23zM150 62c3-16 2-28-1-36-9 6-17 14-22 23z" fill="${inn}"/>`,
+    bat:`<path d="M46 88C22 60 20 26 34 10c22 0 44 20 50 44zM154 88c24-28 26-62 12-78-22 0-44 20-50 44z" fill="${M}"/><path d="M47 66C36 48 34 32 38 22c14 4 26 16 31 32zM153 66c11-18 13-34 9-44-14 4-26 16-31 32z" fill="${inn}"/>`,
+    flop:`<path d="M62 38C34 30 16 52 16 88c0 28 8 48 20 50 16 2 22-22 24-50z" fill="${M}"/><path d="M138 38c28-8 46 14 46 50 0 28-8 48-20 50-16 2-22-22-24-50z" fill="${M}"/>${sil?'':`<path d="M62 38C34 30 16 52 16 88c0 28 8 48 20 50 16 2 22-22 24-50zM138 38c28-8 46 14 46 50 0 28-8 48-20 50-16 2-22-22-24-50z" fill="#1d1513" opacity=".2"/>`}`,
+    fold:`<path d="M46 74C38 46 40 28 50 20c14 4 28 14 36 26z" fill="${M}"/><path d="M154 74c8-28 6-46-4-54-14 4-28 14-36 26z" fill="${M}"/>${sil?'':`<path d="M50 20c14 4 28 14 36 26-14 4-28 10-41 18-5-22-2-37 5-44zM150 20c-14 4-28 14-36 26 14 4 28 10 41 18 5-22 2-37-5-44z" fill="#1d1513" opacity=".22"/>`}`}[a.ears] || '';
+  const puff = (r, n, rad, cy) => Array.from({length:n}, (_, i) => { const t = i / n * 6.283; return `<circle cx="${(100 + Math.cos(t) * r).toFixed(1)}" cy="${(cy + Math.sin(t) * r * 1.02).toFixed(1)}" r="${rad}"/>`; }).join('');
+  const fur = a.fur === 'fluff' ? `<path d="M100 26 118 34 134 34 144 48 158 58 162 76 174 92 168 108 174 126 162 138 158 156 142 162 130 176 100 180 70 176 58 162 42 156 38 138 26 126 32 108 26 92 38 76 42 58 56 48 66 34 82 34z" fill="${M}" stroke="${M}" stroke-width="6" stroke-linejoin="round"/>` : a.fur === 'curl' ? `<g fill="${M}">${puff(60, 14, 20, 102)}${puff(18, 5, 20, 38)}</g>` : '';
+  const mark = {
+    mask:`<path d="M100 74c8 12 16 14 30 12 20-2 28 10 32 22v70H38v-70c4-12 12-24 32-22 14 2 22 0 30-12z" fill="${S}"/><ellipse cx="72" cy="72" rx="9" ry="6" fill="${S}"/><ellipse cx="128" cy="72" rx="9" ry="6" fill="${S}"/>`,
+    blaze:`<path d="M90 24h20c0 30 2 48 12 66 14 8 24 20 24 40v50H54v-50c0-20 10-32 24-40 10-18 12-36 12-66z" fill="${S}"/>`,
+    patch:`<ellipse cx="134" cy="92" rx="30" ry="32" fill="${S}"/>`,
+    spots:`<g fill="${S}"><circle cx="68" cy="58" r="10"/><circle cx="128" cy="48" r="7"/><circle cx="148" cy="80" r="9"/><circle cx="50" cy="110" r="7"/><circle cx="98" cy="42" r="5"/><circle cx="146" cy="132" r="8"/><circle cx="60" cy="146" r="6"/></g>`}[a.mark] || '';
+  const c = o.collar || '#d8371b';
+  return `<svg viewBox="0 0 200 200" class="${o.cls || ''}" ${o.label ? `role="img" aria-label="${esc(o.label)}"` : 'aria-hidden="true"'}><defs><clipPath id="${id}"><path d="${head}"/></clipPath></defs>
+  <path d="M52 200c0-24 6-40 14-52h68c8 12 14 28 14 52z" fill="${M}"/>${sil ? '' : `<path d="M52 200c0-24 6-40 14-52h68c8 12 14 28 14 52z" fill="#1d1513" opacity=".18"/><path d="M56 178c26 14 62 14 88 0l4 15c-30 14-66 14-96 0z" fill="${c}"/>`}
+  ${ears}${fur}<path d="${head}" fill="${M}"/><g clip-path="url(#${id})">${mark}${sh}</g>
+  ${sil ? '' : `<ellipse cx="100" cy="134" rx="33" ry="26" fill="${a.mark === 'plain' || a.mark === 'spots' ? S === dk || a.mark === 'spots' ? '#fff' : S : '#fff'}" opacity="${a.mark === 'plain' ? .75 : .55}"/>
+  <path d="M86 146c0 26 28 26 28 0z" fill="#f0697a"/><path d="M76 138c4 12 20 13 24 2 4 11 20 10 24-2" fill="none" stroke="${dk}" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M84 116c0-9 32-9 32 0 0 8-9 15-16 15s-16-7-16-15z" fill="${dk}"/><ellipse cx="94" cy="115" rx="5" ry="2.6" fill="#fff" opacity=".55"/>
+  <circle cx="72" cy="94" r="10.5" fill="${dk}"/><circle cx="128" cy="94" r="10.5" fill="${dk}"/><circle cx="72" cy="94" r="7.6" fill="${E}"/><circle cx="128" cy="94" r="7.6" fill="${E}"/><circle cx="72" cy="94" r="4.6" fill="${dk}"/><circle cx="128" cy="94" r="4.6" fill="${dk}"/><circle cx="75.5" cy="90" r="3.2" fill="#fff"/><circle cx="131.5" cy="90" r="3.2" fill="#fff"/>`}</svg>`;
+}
+
+/* ---------- state ---------- */
+const canWrite = true, assets = true; let me = '', ready = false;
+let dogs = [], sights = [], prints = [], filt = '', formOpen = null;
+const pad = n => String(n).padStart(3, '0');
+const col = d => TYPES[d?.types?.[0]] || '#cfe0a0';
+// Each person marks their own dogs, so a dog shared in a family can be first for all of them.
+const myDog = d => !!d.my?.includes(me);
+const met = d => myDog(d) || sights.some(s => s.dog === d.id && s.by === me);
+const seen = d => sights.filter(s => s.dog === d.id).sort((a, b) => b.at - a.at);
+const day = t => new Date(t).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
+const when = t => { const a = new Date(t), b = new Date(), n = Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5); return n < 1 ? 'Today, ' + a.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : n === 1 ? 'Yesterday' : n < 7 ? n + ' days ago' : day(t); };
+const pic = (d, cls = '', sil) => !sil && d.photo && Store.url(d.photo) ? `<img class="${cls}" crossorigin="anonymous" src="${esc(Store.url(d.photo))}" alt="${esc(d.name)}">` : dogArt(d.art, {cls, sil, collar: d.types?.[1] && TYPES[d.types[1]], label: d.name});
+let tT; function toast(m) { const t = $('toast'); t.textContent = m; try { t.hidePopover(); } catch {} try { t.showPopover(); } catch {} clearTimeout(tT); tT = setTimeout(() => { try { t.hidePopover(); } catch {} }, 4200); }
+async function save(fn) {
+
+  try { await fn(); return true; } catch (e) { console.warn(e); toast("Not saved. Check your connection and try again."); return false; }
+}
+
+/* ---------- dex ---------- */
+$('pack').innerHTML = [['Singapore Special'],['Siberian husky'],['Golden retriever'],['Dalmatian'],['Toy poodle'],['Border collie']].slice(0, innerWidth < 560 ? 3 : 6).map(([b], i) => dogArt(lookFor(b), {collar: ['#d8371b','#2f7fd6','#ff8a3c','#d8371b','#8a4bd0','#2f7fd6'][i]})).join('');
+$('filt').innerHTML = ['', 'Mine', 'Shared', ...Object.keys(TYPES)].map(t => `<button class="chip" data-t="${t}" aria-pressed="${!t}" ${TYPES[t] ? `style="--c:${TYPES[t]};--k:#12281d"` : ''}>${t === 'Mine' ? 'Logged by me' : t || 'All dogs'}</button>`).join('');
+$('breeds').innerHTML = [...new Set(BREEDS)].sort().map(b => `<option value="${esc(b)}">`).join('');
+$('filt').onclick = e => { const b = e.target.closest('button'); if (!b) return; filt = b.dataset.t; for (const c of $('filt').children) c.setAttribute('aria-pressed', c === b); draw(); };
+$('q').oninput = $('blk').onchange = $('sort').onchange = () => draw();
+function draw() {
+  const q = $('q').value.trim().toLowerCase(), s = $('sort').value;
+  const bk = [...new Set(dogs.map(d => d.blk).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, {numeric: true})), bv = bk.includes($('blk').value) ? $('blk').value : '';
+  $('blk').innerHTML = '<option value="">Any block</option>' + bk.map(b => `<option value="${esc(b)}">Blk ${esc(b)}</option>`).join(''); $('blk').value = bv;
+  const l = dogs.filter(d => (!bv || d.blk === bv) && (!filt || (filt === 'Mine' ? d._mine : filt === 'Shared' ? d._shared : d.types?.includes(filt))) && (!q || [d.name, d.breed, d.spot, d.who, d.own, d.blk && `block ${d.blk} blk ${d.blk}`, d.notes, pad(d.no)].join(' ').toLowerCase().includes(q)));
+  l.sort(s === 'name' ? (a, b) => a.name.localeCompare(b.name) : s === 'seen' ? (a, b) => (seen(b)[0]?.at || 0) - (seen(a)[0]?.at || 0) : (a, b) => a.no - b.no);
+  l.sort((a, b) => myDog(b) - myDog(a)); // own dogs always lead; the rest keep their order
+  let h = l.map(d => { const m = met(d); return `<button class="card" data-id="${esc(d.id)}" style="--c:${col(d)}"><span>No. ${pad(d.no)}${myDog(d) ? ' <i class="my">My dog</i>' : d._shared ? '' : ' <i>Only you</i>'}</span><b>${esc(d.name)}</b><span>${esc(d.breed || 'Unknown breed')}${d.blk ? `. Blk ${esc(d.blk)}` : ''}${m ? '' : '. New to you'}${myDog(d) && !d._shared ? '. Only you' : ''}</span><div class="pic">${pic(d)}</div></button>`; }).join('');
+  if (!dogs.length) h = `<div class="note"><h2>${ready ? 'No. 001 is still out there' : 'Fetching the dex'}</h2><p>${ready ? 'Log the first dog you meet. A name and a photo are enough. It stays private to you until you share it.' : 'One moment.'}</p></div>` + ['Siberian husky','Dalmatian','Boston bull','Toy poodle'].map((b, i) => `<div class="card slot"><span>No. ${pad(i + 1)}</span><b>?</b><div class="pic">${dogArt(lookFor(b), {sil: 'var(--line)'})}</div></div>`).join('');
+  else if (!l.length) h = '<div class="note"><h2>No dog by that scent</h2><p>Try another name, breed or type.</p></div>';
+  $('grid').innerHTML = h;
+  const F = sights.map(x => ({x, d: dogs.find(d => d.id === x.dog)})).filter(f => f.d).sort((a, b) => b.x.at - a.x.at).slice(0, 3); $('feed').hidden = !F.length || !!q || !!filt || !!bv;
+  $('feed').innerHTML = '<h2>Latest from the walks</h2>' + F.map(({x, d}) => `<button data-id="${esc(d.id)}" style="--c:${col(d)}"><span class="pc">${pic(d)}</span><span><b>${esc(Store.name(x.by))} met ${esc(d.name)}</b><br><span class="sm">${when(x.at)}${x.note ? `. ${esc(x.note)}` : ''}</span></span></button>`).join('');
+}
+$('grid').onclick = $('feed').onclick = e => { const c = e.target.closest('[data-id]'); if (c) openDog(c.dataset.id); };
+
+/* ---------- entry ---------- */
+let cur = null;
+function openDog(id) { cur = id; drawDog(); if (!$('dDog').open) $('dDog').showModal(); $('dDog').scrollTop = 0; }
+function drawDog() {
+  const d = dogs.find(x => x.id === cur); if (!d) { $('dDog').close(); return; }
+  const s = seen(d), n = looks(d.id).length;
+  $('dDog').innerHTML = `<button class="x" data-close>Close</button><div class="top" style="--c:${col(d)}"><span class="no">No. ${pad(d.no)}</span><h2>${esc(d.name)}</h2><p style="font-weight:600">${esc(d.breed || 'Unknown breed')}</p><div class="tags">${(d.types || []).map(t => `<i>${esc(t)}</i>`).join('')}</div>${pic(d, 'art')}</div>
+  <div class="share"><p>${d._mine ? d._shared ? '<b>Shared.</b> Everyone in the group can see and edit this dog.' : '<b>Only you can see this dog.</b> Share it when you like.' : `Shared by <b>${esc(Store.name(d.by))}</b>. You can add to it.`}</p>${d._mine ? `<button class="btn${d._shared ? '' : ' go'}" data-a="share">${d._shared ? 'Make private' : 'Share with the group'}</button>` : ''}</div><div class="bod" style="--c:${col(d)}">${d.care?.length ? `<section><h3>Good to know</h3><ul class="care">${d.care.map(c => `<li>${esc(c)}</li>`).join('')}</ul></section>` : ''}
+  ${d.notes ? `<section><h3>Field notes</h3><p style="white-space:pre-line;overflow-wrap:anywhere">${esc(d.notes)}</p></section>` : ''}
+  <section><h3>Who has met ${esc(d.name)}</h3>${s.length ? `<ul class="care met">${s.slice(0, 8).map(x => `<li>${esc(Store.name(x.by))}, ${when(x.at).replace(/^T/, 't').replace(/^Y/, 'y')}${x.note ? `<br><span class="sm">${esc(x.note)}</span>` : ''}</li>`).join('')}</ul>` : '<p>Nobody yet.</p>'}
+  ${myDog(d) ? '' : `<div class="metrow"><input id="mNote" maxlength="120" aria-label="Where or with whom" placeholder="Where, or who with (optional)"><button class="btn go" data-a="met">I met ${esc(d.name)} today</button></div>`}</section>
+  <section><h3>Owner and home</h3>${[['Owner', d.own], ['Block', d.blk], ['Usually with', d.who], ['Often around', d.spot]].filter(x => x[1]).map(([l, v]) => `<p class="fact"><span>${l}</span><b>${esc(v)}</b></p>`).join('') || '<p>Nothing noted yet.</p>'}
+  <p class="sm" style="margin-top:6px">${n ? `The scanner knows this dog from ${n} ${n === 1 ? 'look' : 'looks'}. More looks make it surer.` : "The scanner can't recognise this dog yet. Scan it once to teach it."}</p></section>
+  <section>${Object.entries(STATS).map(([k, l]) => { const v = Math.max(1, Math.min(10, +d.stats?.[k] || 5)); return `<div class="stat"><span>${l}</span><s style="--v:${v}"></s><b>${v}</b></div>`; }).join('')}</section>
+  ${canWrite ? `<div class="acts"><button class="btn" data-a="my">${myDog(d) ? 'Not my dog' : 'This is my dog'}</button><button class="btn" data-a="teach">Teach the scanner</button><button class="btn" data-a="edit">Edit</button>${d._mine ? '<button class="btn bad" data-a="del">Delete</button>' : ''}</div>` : ''}</div>`;
+}
+$('dDog').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const d = dogs.find(x => x.id === cur); if (!d) return;
+  if (b.dataset.a === 'met') { const n = $('mNote').value.trim(); $('mNote').value = ''; if (await meet(d, n)) { drawDog(); toast(d._shared ? `Noted. The group can see you met ${d.name}.` : 'Noted, just for you'); } else $('mNote').value = n; }
+  if (b.dataset.a === 'my') { const on = !myDog(d); if (await save(() => Store.set('dogs', d.id, {...d, my: [...(d.my || []).filter(x => x !== me), ...(on ? [me] : [])]}))) { toast(on ? `${d.name} now comes first in your dex` : `${d.name} is back in the list`); drawDog(); } }
+  if (b.dataset.a === 'share') { b.disabled = true; const to = !d._shared; if (await save(() => Store.set('dogs', d.id, d, to))) toast(to ? `${d.name} is shared with the group` : `${d.name} is private again`); drawDog(); }
+  if (b.dataset.a === 'edit') { $('dDog').close(); openForm(d); }
+  if (b.dataset.a === 'teach') { $('dDog').close(); openScan(d.id); }
+  if (b.dataset.a === 'del') {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Really delete ${d.name}?`; return; }
+    const ok = await save(async () => { await Store.drop(d.photo); await Store.del('dogs', [d.id]); });
+    if (ok) { $('dDog').close(); toast(`${d.name} removed`); }
+  }
+});
+// One line per person, dog and day. A second note that day is added to the first.
+function meet(d, note = '') { const t = new Date(), k = [d.id, encodeURIComponent(me), t.getFullYear(), t.getMonth() + 1, t.getDate()].join('-'), old = sights.find(x => x.id === k)?.note || ''; return save(() => Store.set('sightings', k, {dog: d.id, by: me, at: Date.now(), note: [old, note !== old && note].filter(Boolean).join('. ').slice(0, 300)})); }
+
+/* ---------- form ---------- */
+let fTypes = [], fCare = [], fPrints = [], fPhoto = null, fOldPhoto = null, artTouched = false, usePic = true, autoBreed = '', bgS = null;
+$('fStats').innerHTML = Object.entries(STATS).map(([k, l]) => `<label class="sl" for="s_${k}"><span>${l}</span><input type="range" min="1" max="10" id="s_${k}"><output id="o_${k}"></output></label>`).join('');
+const art = () => ({main: $('aMain').value, sec: $('aSec').value, ears: $('aEars').value, mark: $('aMark').value, fur: $('aFur').value, eye: $('aEye').value});
+function setArt(a) { a = {...DEF, ...a}; $('aMain').value = a.main; $('aSec').value = a.sec; $('aEars').value = a.ears; $('aMark').value = a.mark; $('aFur').value = a.fur; $('aEye').value = a.eye; }
+function drawForm() {
+  const src = fPhoto?.url || (fOldPhoto ? Store.url(fOldPhoto) : ''), im = src ? `<img crossorigin="anonymous" alt="Chosen photo" src="${esc(src)}">` : '';
+  $('pv').innerHTML = src && usePic && assets ? im.replace('<img', '<img style="border-radius:16px"') : dogArt(art(), {collar: TYPES[fTypes[0]]});
+  $('phV').innerHTML = im; $('snap').classList.toggle('has', !!src); $('phA').hidden = !src; $('phC').hidden = !assets;
+  $('phC').textContent = usePic ? 'Use the cartoon portrait' : 'Use this as the portrait';
+  $('phT').textContent = src ? 'Change the photo' : 'Add a photo';
+  drawGuess();
+  const ch = (o, on, c) => o.map(t => `<button type="button" class="chip" data-v="${esc(t)}" aria-pressed="${on.includes(t)}" ${c ? `style="--c:${c[t]};--k:#12281d"` : ''}>${esc(t)}</button>`).join('');
+  $('fTypes').innerHTML = ch(Object.keys(TYPES), fTypes, TYPES); $('fCare').innerHTML = ch(CARE, fCare);
+  for (const k in STATS) $('o_' + k).textContent = $('s_' + k).value;
+}
+// Breed from a photo, worked out on this device.
+function drawGuess() {
+  const g = bgS; let h = '';
+  if (g?.st === 'busy') h = `<p>${g.msg}</p>`;
+  else if (g?.st === 'none') h = "<p>No dog stood out in that photo. Try one where it fills more of the frame, or type the breed below.</p>";
+  else if (g?.list) h = `<p><b>${g.list[0][1] > .6 ? 'Looks like' : 'Hard to call. Tap the closest'}</b></p><div class="chips wrap">${g.list.map(([b, v]) => `<button type="button" class="chip" data-b="${esc(b)}" aria-pressed="${$('fBreed').value.trim() === b}">${esc(b)}${v ? ` ${Math.round(v * 100)}%` : ''}</button>`).join('')}</div>${g.why ? `<p class="sm">${esc(g.why)}</p>` : ''}`;
+  $('bg').innerHTML = h;
+}
+function setBreed(b, force) {
+  const el = $('fBreed'), now = el.value.trim();
+  if (force || !now || now === autoBreed) { el.value = autoBreed = b; if (!artTouched) setArt(lookFor(b)); }
+}
+async function guessBreed(ph) {
+  bgS = {st: 'busy', msg: 'Working out the breed'}; drawForm();
+  try {
+    const see = await eyes(), c = ph.canvas, W = c.width, H = c.height, s = Math.min(W, H), out = [];
+    for (const [z, x, y] of [[1, .5, .5], [.75, .5, .5], ...(W > H * 1.15 ? [[1, .1, .5], [1, .9, .5]] : H > W * 1.15 ? [[1, .5, .1], [1, .5, .9]] : [[.75, .5, .15]])]) out.push(await see(c, [(W - s * z) * x, (H - s * z) * y, s * z, s * z]));
+    if (fPhoto !== ph) return;
+    const best = Math.max(...out.map(r => r.dog)), good = out.filter(r => r.dog > .35 && r.dog >= best * .7);
+    ph.prints = good.map(r => enc(r.print));
+    if (!good.length) bgS = {st: 'none'};
+    else {
+      const m = new Map(); let t = 0; for (const r of good) r.breeds.forEach((v, i) => { m.set(BREEDS[i], (m.get(BREEDS[i]) || 0) + v); t += v; });
+      const list = [...m].map(([b, v]) => [b, v / t]).sort((a, b) => b[1] - a[1]).slice(0, 3).filter((x, i) => !i || x[1] > .05);
+      bgS = {st: 'ok', list}; setBreed(list[0][1] > .3 ? list[0][0] : ''); // too unsure: leave it for the person to pick
+    }
+  } catch (e) { console.warn(e); if (fPhoto === ph) bgS = {st: 'busy', msg: "The breed finder didn't load. Type the breed below, or pick the photo again."}; }
+  if (fPhoto === ph) drawForm();
+}
+$('bg').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { setBreed(b.dataset.b, true); drawForm(); } };
+function openForm(d, x = {}) {
+  formOpen = d?.id || 'new'; fTypes = [...(d?.types || [])]; fCare = [...(d?.care || [])]; fPrints = x.prints || []; fPhoto = null; fOldPhoto = d?.photo || null; usePic = true; autoBreed = d?.id ? '' : d?.breed || ''; bgS = null; artTouched = !!d?.art;
+  $('fT').textContent = d?.id ? `Edit ${d.name}` : 'Log a dog'; $('fName').value = d?.name || ''; $('fBreed').value = d?.breed || ''; $('fSpot').value = d?.spot || ''; $('fT').nextElementSibling.hidden = false; $('fNotes').value = d?.notes || ''; $('fWith').value = d?.who || ''; $('fOwn').value = d?.own || ''; $('fMy').checked = !!d && myDog(d); $('fBlk').value = d?.blk || ''; $('more').open = false;
+  for (const k in STATS) $('s_' + k).value = d?.stats?.[k] || 5;
+  setArt(d?.art || lookFor(d?.breed)); 
+  $('fLearn').textContent = fPrints.length ? 'The scanner has learned this dog and will know it next time. The breed is its guess, so correct it if needed.' : d?.id ? '' : 'A name and a clear photo are enough. No wrong way to do it: this stays private to you until you choose to share it.';
+  drawForm(); if (!$('dForm').open) $('dForm').showModal(); $('dForm').scrollTop = 0;
+}
+$('fTypes').onclick = e => { const v = e.target.dataset.v; if (!v) return; fTypes = fTypes.includes(v) ? fTypes.filter(t => t !== v) : [...fTypes, v].slice(-2); drawForm(); };
+$('fCare').onclick = e => { const v = e.target.dataset.v; if (!v) return; fCare = fCare.includes(v) ? fCare.filter(t => t !== v) : [...fCare, v]; drawForm(); };
+$('fMy').onchange = () => { if ($('fMy').checked && !$('fOwn').value.trim()) $('fOwn').value = Store.name(me); };
+$('f').addEventListener('input', e => { if (/^a[A-Z]/.test(e.target.id)) artTouched = true; if (e.target.id === 'fBreed' && !artTouched) setArt(lookFor(e.target.value)); if (/^(a[A-Z]|s_|fBreed)/.test(e.target.id)) drawForm(); });
+$('fPhoto').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const u = URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode();
+    const k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); fPhoto = {blob, canvas: c, url: URL.createObjectURL(blob)}; usePic = true; (fPhoto.job = guessBreed(fPhoto));
+  } catch { toast("Couldn't open that picture. Try a JPEG or PNG."); }
+};
+$('phX').onclick = () => { fPhoto = null; fOldPhoto = null; bgS = null; if (autoBreed && $('fBreed').value.trim() === autoBreed) { $('fBreed').value = autoBreed = ''; if (!artTouched) setArt(DEF); } drawForm(); };
+$('phC').onclick = () => { usePic = !usePic; drawForm(); };
+$('f').onsubmit = async e => {
+  e.preventDefault(); const name = $('fName').value.trim(); if (!name) { toast('Give the dog a name first. A nickname is fine.'); $('fName').focus(); return; }
+  const blk = $('fBlk').value.trim().replace(/^(blk|block)\.?\s*/i, '').toUpperCase();
+  if (/[#\-\/]/.test(blk)) { toast('Just the block, please. Leave out the unit number.'); $('fBlk').focus(); return; }
+  const btn = $('fSave'); btn.disabled = true; btn.textContent = 'Saving';
+  const old = dogs.find(d => d.id === formOpen), id = old?.id || Store.uuid();
+  const ok = await save(async () => {
+    let photo = usePic ? fOldPhoto : null;
+    if (fPhoto) { await fPhoto.job; if (fPhoto.prints?.length) fPrints = [...fPhoto.prints, ...fPrints]; if (usePic && assets) photo = await Store.upload(fPhoto.blob, id); }
+    const doc = {no: old?.no || Math.max(0, ...dogs.map(d => d.no || 0)) + 1, name, breed: $('fBreed').value.trim(), types: fTypes, care: fCare, spot: $('fSpot').value.trim(), who: $('fWith').value.trim(), own: $('fOwn').value.trim(), blk, my: [...(old?.my || []).filter(x => x !== me), ...($('fMy').checked ? [me] : [])], by: old?.by || me, notes: $('fNotes').value.trim(), stats: Object.fromEntries(Object.keys(STATS).map(k => [k, +$('s_' + k).value])), art: art(), photo: photo || null, at: old?.at || Date.now()};
+    await Store.set('dogs', id, doc);
+    if (old?.photo && old.photo !== photo) await Store.drop(old.photo);
+    if (fPrints.length) await teach(id, fPrints);
+    if (!old && !$('fMy').checked) await meet({id}, doc.spot);
+  });
+  btn.disabled = false; btn.textContent = 'Save to the dex';
+  if (ok) { formOpen = null; $('dForm').close(); toast(old ? 'Saved' : `${name} is in your dex`); if (!old) openDog(id); }
+};
+
+/* ---------- recogniser ---------- */
+// A "look" is 1280 numbers describing a dog, not a picture. Stored as 8-bit base64, about 1.7 KB each.
+const enc = p => { let m = 0; for (const x of p) if (x > m) m = x; let s = ''; for (const x of p) s += String.fromCharCode(Math.round(Math.max(0, x) / m * 255)); return btoa(s); };
+const dcache = new Map();
+const dec = b => { if (dcache.has(b)) return dcache.get(b); const s = atob(b), v = new Float32Array(s.length); let n = 0; for (let i = 0; i < s.length; i++) { v[i] = s.charCodeAt(i); n += v[i] ** 2; } n = Math.sqrt(n) || 1; for (let i = 0; i < v.length; i++) v[i] /= n; dcache.set(b, v); return v; };
+const looks = id => prints.filter(p => p.dog === id).sort((a, b) => b.at - a.at).flatMap(p => p.v || []).slice(0, 24);
+const teach = (id, v) => Store.set('prints', Store.uuid(), {dog: id, v: v.slice(0, 5), at: Date.now()});
+const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+let eyesP = null; const prog = v => { $('res').dataset.p = v; if (scan.on && !scan.see) panel(); };
+function eyes() {
+  return eyesP ||= (async () => {
+    if (!window.tf) await new Promise((r, j) => { const s = document.createElement('script'); s.src = 'tf.min.js'; s.onload = r; s.onerror = j; document.head.append(s); });
+    return loadDogsight('dogsight.bin', prog);
+  })().catch(e => { eyesP = null; throw e; });
+}
+// Measured on 37 photos of 7 dogs: same dog scored about .5 to .9, different dogs never above .58.
+const SURE = .62, MAYBE = .5;
+function rank(ps) {
+  return dogs.map(d => { const L = looks(d.id).map(dec); if (!L.length) return null; let t = 0; for (const p of ps) { const s = L.map(l => dot(l, p)).sort((a, b) => b - a); t += s.length > 1 ? (s[0] + s[1]) / 2 : s[0]; } return {d, s: t / ps.length}; }).filter(Boolean).sort((a, b) => b.s - a.s);
+}
+
+/* ---------- scanner ---------- */
+const scan = {on: false, live: false, stream: null, see: null, win: [], state: 'idle', key: '', not: new Set(), target: null, freeze: false};
+function openScan(target = null) {
+  Object.assign(scan, {on: true, live: false, win: [], state: 'idle', key: '', target, freeze: false}); scan.not.clear();
+  $('start').hidden = false; $('vid').hidden = $('ring').hidden = true; $('view').className = 'view';
+  const d = dogs.find(x => x.id === target);
+  $('sT').textContent = d ? `Teach it ${d.name}` : "Who's that dog?";
+  $('sP').textContent = d ? `Point the camera at ${d.name} for a few seconds. DoggieDex keeps a set of numbers, not a picture.` : "Point the camera at a dog. DoggieDex names it live if it's been logged. Nothing is photographed or sent anywhere.";
+  if (!$('dScan').open) $('dScan').showModal(); try { history.replaceState(null, '', '#scan'); } catch {}
+  panel(); eyes().then(s => { scan.see = s; panel(true); }).catch(() => { scan.state = 'broken'; panel(true); });
+}
+function stopScan() { scan.on = scan.live = false; scan.stream?.getTracks().forEach(t => t.stop()); scan.stream = null; $('vid').srcObject = null; try { history.replaceState(null, '', '#dex'); } catch {} }
+$('dScan').addEventListener('close', stopScan);
+$('sGo').onclick = async () => {
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw 0;
+    const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}}, audio: false});
+    if (!scan.on) { st.getTracks().forEach(t => t.stop()); return; }
+    scan.stream = st; const v = $('vid'); v.srcObject = st; await v.play(); v.hidden = $('ring').hidden = false; $('start').hidden = true; scan.live = true; scan.state = 'look'; panel(true); loop();
+  } catch {
+    $('sT').textContent = 'No live camera here'; $('sP').textContent = "Allow the camera for this site in your browser settings, and open the link in Safari or Chrome rather than inside WhatsApp. You can still check a clip or photo. It's looked at on this device and not saved.";
+    $('sGo').textContent = 'Try the camera again';
+  }
+};
+async function loop() {
+  const see = await eyes().catch(() => null); if (!see) return;
+  const v = $('vid');
+  while (scan.live) {
+    if (!scan.freeze && v.videoWidth && !document.hidden) {
+      const s = Math.min(v.videoWidth, v.videoHeight), z = s * .86;
+      try { digest(await see(v, [(v.videoWidth - z) / 2, (v.videoHeight - z) / 2, z, z])); } catch (e) { console.warn(e); }
+    }
+    await new Promise(r => setTimeout(r, 120));
+  }
+}
+function digest(r) {
+  scan.win.push(r); if (scan.win.length > 8) scan.win.shift();
+  const g = scan.win.filter(x => x.dog > .4);
+  if (g.length < Math.min(3, scan.need || 3) || (scan.live && r.dog < .25 && scan.win.slice(-3).every(x => x.dog < .25))) { set('look'); return; }
+  const br = new Map(); for (const x of g) x.breeds.forEach((v, i) => br.set(BREEDS[i], (br.get(BREEDS[i]) || 0) + v / g.length));
+  scan.breed = [...br].sort((a, b) => b[1] - a[1])[0];
+  scan.good = g; if (scan.target) { set('teach'); return; }
+  const R = rank(g.map(x => x.print)).filter(x => !scan.not.has(x.d.id)), a = R[0], gap = a ? a.s - (R[1]?.s || 0) : 0;
+  if (a && a.s >= SURE && gap > .03) set('hit', a); else if (a && a.s >= MAYBE) set('maybe', a); else set('new');
+}
+function set(st, m) { scan.state = st; scan.m = m; panel(); }
+const spread = () => { const g = scan.good || [], k = Math.min(4, g.length); return Array.from({length: k}, (_, i) => enc(g[Math.floor(i * g.length / k)].print)); };
+function panel(force) {
+  const el = $('res'), {state: st, m} = scan, p = el.dataset.p, load = !scan.see && st !== 'broken';
+  const key = [load ? 'load' + Math.round(p * 20) : st, m?.d.id, st === 'new' ? scan.breed?.[0] : ''].join();
+  if (key === scan.key && !force) return;
+  if (el.contains(document.activeElement) && document.activeElement.tagName === 'SELECT' && !force) return; // don't pull an open list away
+  scan.key = key; let c = '#12442f', k = '#fff', h = '';
+  $('view').className = 'view' + (st === 'hit' ? ' hit' : ['maybe', 'new', 'teach'].includes(st) ? ' dog' : '');
+  const pickList = `<label class="pick" for="pk"><select id="pk" aria-label="Already in the dex"><option value="">Already in the dex? Pick it</option>${[...dogs].sort((a, b) => a.name.localeCompare(b.name)).map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></label>`;
+  const guess = scan.breed && scan.breed[1] > .2 ? `Looks like: ${esc(scan.breed[0])}` : 'Breed is hard to call';
+  if (st === 'broken') h = `<h2>The scanner didn't load</h2><p>Check your connection, then close and open this again.</p>`;
+  else if (load) h = `<h2>Waking the scanner</h2><p>${p > 0 ? Math.round(p * 100) + '% loaded' : 'About 5 MB the first time'}</p>`;
+  else if (st === 'idle') h = `<h2>Ready to sniff</h2><p>${prints.length ? `Dogs it knows by sight: ${new Set(prints.map(x => x.dog)).size} of ${dogs.length}.` : 'It learns each dog the first time you scan it.'}</p>`;
+  else if (st === 'look') h = `<h2>${scan.live ? 'Looking for a dog' : 'No dog found'}</h2><p>${scan.live ? 'Fill the frame with its face and chest.' : 'Try a clip where the dog fills more of the picture.'}</p>`;
+  else if (st === 'busy') h = `<h2>Having a look</h2><p>Checking your file on this device.</p>`;
+  else if (st === 'teach') { const d = dogs.find(x => x.id === scan.target); c = col(d); k = '#12281d'; h = `<div class="who"><div class="pc">${d ? pic(d) : ''}</div><div><h2>Is this ${esc(d?.name)}?</h2><p>Keep it in frame, then save.</p></div></div>${canWrite ? `<div class="acts"><button class="btn" data-s="learn">Yes, learn it</button></div>` : ''}`; }
+  else if (st === 'hit' || st === 'maybe') { const d = m.d; c = col(d); k = '#12281d'; const ls = seen(d)[0];
+    h = `<div class="who"><div class="pc">${pic(d)}</div><div><p style="font-weight:700">No. ${pad(d.no)}</p><h2>${st === 'hit' ? `It's ${esc(d.name)}!` : `Could be ${esc(d.name)}`}</h2><p>${ls ? `${esc(Store.name(ls.by))} met ${esc(d.name)} ${when(ls.at).replace(/^T/, 't').replace(/^Y/, 'y')}` : 'First meeting'}${d.care?.length ? `. ${esc(d.care[0])}` : ''}</p></div></div><div class="acts">${canWrite ? `<button class="btn" data-s="yes">${st === 'hit' ? 'Met today' : `Yes, it's ${esc(d.name)}`}</button>` : ''}<button class="btn alt" data-s="no">Not ${esc(d.name)}</button><button class="btn alt" data-s="open">Entry</button></div>`; }
+  else if (st === 'new') { c = '#ffb02e'; k = '#12281d'; h = `<div><h2>A new dog!</h2><p>${guess}</p></div>${canWrite ? `<div class="acts"><button class="btn" data-s="new">Log this dog</button></div>${dogs.length ? pickList : ''}` : ''}`; }
+  el.style.setProperty('--c', c); el.style.setProperty('--k', k); el.innerHTML = h;
+}
+async function confirmDog(d) { const v = spread(); const ok = await save(async () => { if (v.length) await teach(d.id, v); }) && await meet(d); if (ok) { toast(`Noted. The scanner knows ${d.name} a little better.`); $('dScan').close(); openDog(d.id); } }
+$('res').onclick = async e => {
+  const b = e.target.closest('[data-s]'); if (!b) return; const a = b.dataset.s, d = scan.m?.d;
+  if (a === 'yes' || a === 'learn') { b.disabled = true; await confirmDog(a === 'yes' ? d : dogs.find(x => x.id === scan.target)); b.disabled = false; }
+  if (a === 'no') { scan.not.add(d.id); const g = scan.good.at(-1); if (g) digest(g); }
+  if (a === 'open') { $('dScan').close(); openDog(d.id); }
+  if (a === 'new') { const v = spread(), br = scan.breed?.[1] > .2 ? scan.breed[0] : ''; $('dScan').close(); openForm({breed: br}, {prints: v}); }
+};
+$('res').onchange = e => { const d = dogs.find(x => x.id === e.target.value); if (d) confirmDog(d); };
+$('sFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return; const u = URL.createObjectURL(file); scan.win = []; scan.good = []; scan.not.clear();
+  try {
+    set('busy'); const see = await eyes(), out = [];
+    if (file.type.startsWith('video')) {
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u; await new Promise((r, j) => { v.onloadeddata = r; v.onerror = j; setTimeout(j, 15000); });
+      const D = isFinite(v.duration) ? Math.min(v.duration, 20) : 1;
+      for (let i = 0; i < 8; i++) { await new Promise(r => { v.onseeked = r; v.currentTime = D * (i + .5) / 8; setTimeout(r, 2500); }); out.push(await see(v)); }
+    } else {
+      const im = new Image(); im.src = u; await im.decode(); const W = im.naturalWidth, H = im.naturalHeight, s = Math.min(W, H);
+      for (const [z, x, y] of [[1, .5, .5], [.75, .5, .5], [1, .5, .2], [1, .2, .5], [1, .8, .5]]) out.push(await see(im, [(W - s * z) * x, (H - s * z) * y, s * z, s * z]));
+    }
+    if (!scan.on) return; scan.need = 1; out.sort((a, b) => a.dog - b.dog); const best = out.at(-1).dog; out.filter(r => r.dog > best * .7).forEach(digest); scan.need = 0;
+  } catch (x) { console.warn(x); set('look'); toast("Couldn't read that file. Try a photo, or another clip."); }
+  URL.revokeObjectURL(u);
+};
+
+/* ---------- wiring ---------- */
+$('bScan').onclick = () => openScan(); $('bLog').onclick = () => openForm();
+addEventListener('click', e => { if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); });
+$('dForm').addEventListener('close', () => { formOpen = null; });
+const warn = m => { $('warn').textContent = m; $('warn').hidden = !m; };
+for (const [k, fn] of [['dogs', v => { dogs = v.filter(d => d.name); }], ['sightings', v => { sights = v; }], ['prints', v => { prints = v; if (scan.on) panel(true); }]]) Store.on(k, v => { fn(v); draw(); if ($('dDog').open && !$('dDog').querySelector('[data-sure]') && !$('mNote')?.value && document.activeElement !== $('mNote')) drawDog(); });
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { return ''; } };
+$('lArt').innerHTML = dogArt(lookFor('husky'), {collar: '#d8371b'});
+let step = 1; const ERR = {code: "That PIN doesn't match that name.", wait: 'Too many tries. Wait an hour, then try again.', anon: 'Setup is not finished: turn on anonymous sign-ins in Supabase.', net: "Couldn't reach the dex. Check your connection. If nobody has used it for a week, it may need waking in Supabase."};
+function lock(m, msg = '') { // 1: sign in with a name and PIN, 'me': who is signed in
+  const mine = m === 'me'; step = m; $('lock').hidden = false; document.body.style.overflow = 'hidden'; $('lErr').textContent = msg;
+  $('lT').textContent = mine ? 'Settings' : 'DoggieDex'; $('l2').hidden = mine; $('lBack').hidden = $('lOut').hidden = $('lLook').hidden = !mine; if (mine) drawLook(); $('lCL').textContent = mine ? 'New PIN' : 'Your PIN'; $('lCode').value = ''; $('lGo').textContent = mine ? 'Change my PIN' : 'Open my dex';
+  $('lP').textContent = mine ? `Signed in as ${Store.name(me)}. To change your PIN, type a new one below.` : Store.live ? 'Pick your name and enter your PIN. You only do this once on this phone.' : 'Try-out copy, kept only in this browser. The PIN is 0000.';
+  if (!mine) names();
+}
+async function names() {
+  const el = $('lWho'); if (el.options.length > 1) return true;
+  try {
+    const l = await Store.names(); el.innerHTML = '<option value="">Choose your name</option>' + l.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+    if (!l.length) $('lErr').textContent = 'No names yet. Run 2-people.sql in Supabase to add them.'; return l.length > 0;
+  } catch (e) { console.warn(e); $('lErr').textContent = ERR.net; return false; }
+}
+$('lWho').onchange = () => { $('lErr').textContent = ''; if ($('lWho').value) $('lCode').focus(); };
+$('lBack').onclick = () => unlock();
+// Colours are kept on this phone only, so everyone can have their own.
+const ACCENTS = {'Tennis ball': '#dcf044', Sky: '#7fd3ff', Coral: '#ff9d7a', Bubblegum: '#ffb0d0', Lavender: '#c9b6ff', Mint: '#8ef0c0'}, hostTheme = document.documentElement.dataset.theme;
+function look() {
+  const r = document.documentElement, m = ls('doggiedex-mode'); r.style.setProperty('--ball', ACCENTS[ls('doggiedex-colour')] || ACCENTS['Tennis ball']);
+  if (m || hostTheme) r.dataset.theme = m || hostTheme; else delete r.dataset.theme;
+}
+function drawLook() {
+  const c = ls('doggiedex-colour') || 'Tennis ball', m = ls('doggiedex-mode');
+  $('lCol').innerHTML = Object.entries(ACCENTS).map(([n, v]) => `<button type="button" data-c="${n}" style="--s:${v}" aria-pressed="${n === c}">${n}</button>`).join('');
+  $('lMode').innerHTML = [['', 'Same as phone'], ['dark', 'Dark'], ['light', 'Light']].map(([v, n]) => `<button type="button" class="md" data-m="${v}" aria-pressed="${v === m}">${n}</button>`).join('');
+}
+$('lLook').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) ls('doggiedex-colour', b.dataset.c); else ls('doggiedex-mode', b.dataset.m); look(); drawLook(); };
+look();
+function unlock() { $('who').hidden = !me; $('lock').hidden = true; document.body.style.overflow = ''; draw(); }
+$('lF').onsubmit = async e => {
+  e.preventDefault(); const b = $('lGo'), t = b.textContent, c = $('lCode').value; $('lErr').textContent = '';
+  if (step === 1) { if (!await names()) return; if (!$('lWho').value) { $('lErr').textContent = 'Choose your name first.'; $('lWho').focus(); return; } }
+  if (!/^\d{4}$/.test(c.replace(/\s/g, ''))) { $('lErr').textContent = 'A PIN is 4 digits.'; $('lCode').focus(); return; }
+  if (step === 'me') { b.disabled = true; const ok = await Store.changePin(c).catch(() => false); b.disabled = false; if (ok) { unlock(); toast('PIN changed'); } else $('lErr').textContent = "Couldn't change it. Check your connection."; return; }
+  b.disabled = true; b.textContent = 'One moment'; const r = await Store.join(c, $('lWho').value).catch(() => ({error: 'net'})); b.disabled = false; b.textContent = t;
+  if (r.error) { $('lErr').textContent = ERR[r.error] || ERR.net; $('lCode').value = ''; return; }
+  me = r.id; ls('doggiedex-me', me); $('lCode').value = ''; await Store.open(state, me); unlock();
+};
+$('lOut').onclick = async () => { await Store.signOut(); ls('doggiedex-me', ''); location.reload(); };
+$('who').onclick = () => lock('me');
+function state(s) {
+  if (s === 'locked') { for (const d of document.querySelectorAll('dialog[open]')) d.close(); lock(1, 'Please sign in again.'); return; }
+  ready = true; draw(); warn(s === 'offline' ? "No connection. You're seeing the last saved copy, and new entries can't be saved yet." : Store.live ? '' : 'Try-out mode: dogs are kept only in this browser. Fill in config.js to share them.');
+}
+(async () => {
+  me = ls('doggiedex-me'); $('who').hidden = !me; draw();
+  if (navigator.serviceWorker && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  const open = await Store.open(state, me).catch(() => false);
+  if (!open || !me) return lock(1); $('who').hidden = !me; if (location.hash === '#scan') openScan();
+})();
+}
+</script>
+</body>
+</html>
